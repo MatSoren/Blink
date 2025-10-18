@@ -1,11 +1,19 @@
 {
-  "moty": {
-    "subscriptions": {
-      "instagram": [
-        "inmobiliaria.rodriguez.tandil",
-        "belenbloisestudioinmobiliario"
+  "scrappers": [
+    {
+      "name": "instagram",
+      "accounts": [
+        {
+          "id": "inmobiliaria.rodriguez.tandil",
+          "last_post_id": null,
+          "last_scann_date": null
+        },
+        {
+          "id": "belenbloisestudioinmobiliario",
+          "last_post_id": null,
+          "last_scann_date": null
+        }
       ]
-    },
-    "last_fetch": "2024-06-15T12:00:00Z"
-  }
+    }
+  ]
 }

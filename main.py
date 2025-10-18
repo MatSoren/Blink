@@ -7,13 +7,14 @@ from selenium.webdriver.remote.webelement import WebElement
 from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
 
+import asyncio
 import json
 import time
 
 
-def fetchUserPosts(username: str, driver: webdriver.Chrome) -> list[str]:
+async def fetchUserPosts(username: str, driver: webdriver.Chrome) -> list[str]:
     driver.get(f"https://www.instagram.com/{username}/")
-    wait = WebDriverWait(driver, 10)
+    print(username)
 
     def get_post_list():
         href_list = map(
@@ -49,6 +50,7 @@ def fetchUserPosts(username: str, driver: webdriver.Chrome) -> list[str]:
 
     return list(map(lambda a: a.get_dom_attribute("href"), posts))
 
+
 def getUserData(userId):
     with open("data.json") as f:
         data = json.load(f)
@@ -56,22 +58,26 @@ def getUserData(userId):
     data_list = data.get(userId, None)
     return data_list
 
-def web_element_has_attribute(
-        web_element: WebElement, attr_name: str, attr_value: str | int
-    ) -> bool:
-        attr = None
-        try:
-            print("into web_element_has_attribute")
-            attr = web_element.get_attribute(attr_name)
-        except:
-            print("except")
-            return False
-        if attr is None:
-            return False
 
-        if attr != attr_value:
-            return False
-        return True
+def web_element_has_attribute(
+    web_element: WebElement, attr_name: str, attr_value: str | int
+) -> bool:
+    attr = None
+    try:
+        print("into web_element_has_attribute")
+        attr = web_element.get_attribute(attr_name)
+    except:
+        print("except")
+        return False
+    if attr is None:
+        return False
+
+    if attr != attr_value:
+        return False
+    return True
+
+
+profile_counter = 0
 
 
 def configure_driver() -> webdriver.Chrome:
@@ -79,25 +85,30 @@ def configure_driver() -> webdriver.Chrome:
     opts.add_argument("--no-sandbox")
     # opts.add_argument("--headless=new")
     opts.add_argument("--disable-dev-shm-usage")
-    opts.add_argument("--user-data-dir=./chrome-blink-profile")
+    opts.add_argument(f"--user-data-dir=./chrome-blink-profile_{profile_counter}")
     service = Service("/usr/bin/chromedriver")
 
     return webdriver.Chrome(service=service, options=opts)
 
 
-def __main__():
-    driver = configure_driver()
+async def __main__():
+    scrappers = getUserData("scrappers")
+    instagram_data = scrappers[0]["accounts"]
 
-    userData = getUserData("moty")
-    userData = userData["subscriptions"]["instagram"]
-    
-    for data in userData:        
-        posts = fetchUserPosts(data, driver)
-        print(posts)
-
-    a = input("Press Enter to close the browser...")
-    driver.quit()
+    drivers = []
+    tasks = []
+    for data in instagram_data:
+        driver = configure_driver()
+        drivers.append(driver)
+        global profile_counter
+        profile_counter += 1
+        tasks.append(asyncio.create_task(fetchUserPosts(data["id"], driver)))
+        print("sigue?")
+    await asyncio.gather(*tasks)
+    _ = input("Press Enter to close the browser...")
+    for driver in drivers:
+        driver.quit()
 
 
 if __name__ == "__main__":
-    __main__()
+    asyncio.run(__main__())
